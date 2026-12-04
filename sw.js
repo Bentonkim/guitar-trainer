@@ -1,5 +1,5 @@
 const PREFIX = 'guitar-lab-shell-';
-const CACHE = PREFIX + '3';
+const CACHE = PREFIX + '4';
 const ASSETS = ['./','./index.html','./style.css','./manifest.webmanifest','./icon.svg','./apple.png',
   './icon192.png','./icon512.png','./app.js','./board.js','./music.js','./training.js','./data.js','./stats.js'];
 self.addEventListener('install', event => {
