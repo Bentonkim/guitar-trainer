@@ -295,19 +295,38 @@ function sound(correct) {
   oscillator.start(t);
   oscillator.stop(t+0.14);
 }
-function unlockAudio() {
+function unlockAudio(reapplySession=false) {
   try {
+    const session=navigator.audioSession;
+    if(session) {
+      if(reapplySession&&session.type==='playback')session.type='auto';
+      session.type='playback';
+    }
+  } catch {}
+  try {
+    if(audio?.state==='closed') { audio=null; guitar=null; }
     audio??=new (window.AudioContext||window.webkitAudioContext)();
     guitar??=new GuitarSound(audio);
     guitar.setVolume(state.guitarVolume);
-    return audio.resume().catch(()=>{});
-  } catch { return Promise.resolve(); }
+    if(audio.state!=='running')audio.resume().catch(()=>flash('기타 소리를 시작하지 못했습니다. 소리 듣기를 다시 눌러보세요.'));
+    return true;
+  } catch {
+    flash('이 브라우저에서 기타 소리를 시작하지 못했습니다.');
+    return false;
+  }
+}
+function resumeTraining() {
+  if((mode!=='adaptive'&&state.guitarVolume)||run.cfg.goodSound||run.cfg.badSound) unlockAudio(true);
+  run.resume();
 }
 function answer(input) {
   if(!run||run.paused)return;
   const phase=run.phase;
   const accepted=run.answer(input);
-  if(mode==='reverse'&&(accepted||run.phase==='answer'))guitar?.play(input);
+  if(mode==='reverse'&&state.guitarVolume&&(accepted||run.phase==='answer')) {
+    if(audio?.state!=='running')unlockAudio();
+    guitar?.play(input);
+  }
   if(accepted) {
     sound(run.attempts.at(-1).correct);
     updateRun();
@@ -336,7 +355,7 @@ app.addEventListener('click',event=>{
       if (!positions(c).length || ![...app.querySelectorAll('input[type=number]')].every(el=>el.reportValidity())) return;
       const snapshot=structuredClone(c);
       guitar?.stop();
-      if((mode!=='adaptive'&&state.guitarVolume)||c.goodSound||c.badSound) unlockAudio();
+      if((mode!=='adaptive'&&state.guitarVolume)||c.goodSound||c.badSound) unlockAudio(true);
       const weights=new Map([...locationStats(state.sessions,state.goalMs)].map(([id,data])=>[id,data.weight]));
       sessionId=crypto.randomUUID();
       run=new Training(mode,snapshot,createPicker(mode,snapshot,weights));
@@ -345,9 +364,12 @@ app.addEventListener('click',event=>{
     }
     case 'answer': return answer(Number(value));
     case 'next': if(run&&!run.paused) {run.manual=false;run.tick();updateRun();} return;
-    case 'pause': if(run.paused) run.resume(); else {run.pause(); guitar?.stop();} return render();
+    case 'pause': if(run.paused) resumeTraining(); else {run.pause(); guitar?.stop();} return render();
     case 'stop': run.pause(); guitar?.stop(); if(confirm('훈련을 종료하고 지금까지 완료한 문제를 저장할까요?')) {run.stop(); finish();} else render(); return;
-    case 'sample-guitar': if(state.guitarVolume) unlockAudio().then(()=>guitar?.play(BOARD.find(p=>p.id==='2:0'))); return;
+    case 'sample-guitar':
+      if(!state.guitarVolume) flash('기타음 음량을 0%보다 높여주세요.');
+      else if(unlockAudio(true)) guitar.play(BOARD.find(p=>p.id==='2:0'));
+      return;
     case 'string': c.strings=flip(c.strings,Number(value)); break;
     case 'strings': c.strings=[...value].map(Number); break;
     case 'note': c.notes=flip(c.notes,Number(value)); break;
@@ -417,7 +439,7 @@ app.addEventListener('change',async event=>{
 });
 window.addEventListener('keydown',event=>{
   if(page!=='training'||event.repeat||event.ctrlKey||event.metaKey||event.altKey)return;
-  if(event.key==='Escape') { if(run.paused)run.resume();else { run.pause(); guitar?.stop(); } render();return; }
+  if(event.key==='Escape') { if(run.paused)resumeTraining();else { run.pause(); guitar?.stop(); } render();return; }
   const index='1234567890-='.indexOf(event.key);
   if(mode!=='reverse'&&event.key.length===1&&index>=0&&index<run.cfg.notes.length) {event.preventDefault(); answer(run.cfg.notes[index]);}
 });
