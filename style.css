@@ -40,9 +40,9 @@ button{cursor:pointer;touch-action:manipulation}button:hover:not(:disabled){bord
 details{margin-top:1rem}summary{cursor:pointer;min-height:44px;padding-block:.5rem}
 .board-scroll{overflow-x:auto;overscroll-behavior-inline:contain;padding:0 2px 6px;scrollbar-color:var(--border) transparent}
 .pin{z-index:2;border-radius:50%;width:clamp(15px,2.3vw,26px);max-width:85%;aspect-ratio:1;pointer-events:none}
-.selected .pin,.correct .pin,.available .pin,.heat-green .pin{background:var(--accent)}
+.selected .pin,.correct .pin,.available .pin,.heat-blue .pin{background:#2374c7}
 .available .pin{width:8px}.wrong .pin,.heat-red .pin{background:var(--red)}.reveal .pin,.heat-yellow .pin{background:var(--yellow)}.heat-gray .pin{background:var(--gray)}
-.selected .pin{box-shadow:0 0 0 3px var(--wood),0 0 0 4px var(--accent)}.correct .pin::after,.wrong .pin::after{display:grid;place-items:center;color:var(--bg);font-size:.72rem;font-weight:900;line-height:1.2}.correct .pin::after{content:"✓"}.wrong .pin::after{content:"×"}
+.selected .pin{box-shadow:0 0 0 3px var(--wood),0 0 0 4px #2374c7}.correct .pin::after,.wrong .pin::after{display:grid;place-items:center;color:white;font-size:.72rem;font-weight:900;line-height:1.2}.correct .pin::after{content:"✓"}.wrong .pin::after{content:"×"}
 .training-main{padding:calc(var(--app-safe-top) + 1rem) 0 1rem}.training-top{display:flex;justify-content:space-between;align-items:center;gap:.5rem}.training-top .eyebrow{margin-bottom:.25rem}.training-top span,.progress-info{color:var(--dim)}
 .question{text-align:center;padding:.85rem 0 .4rem}.question h1{font-size:clamp(1.75rem,5vw,3rem);margin-bottom:.3rem}.question p{color:var(--dim);min-height:.5em}
 .answer-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.38rem;margin-top:1rem}.answer-grid button{font-size:1.15rem;min-height:52px;padding:.3rem}.answer-grid small{display:block;color:var(--dim);font-size:.7rem}.answer-grid .answer-correct{opacity:1}.answer-grid .answer-correct small{color:var(--accent-ink)}
@@ -69,13 +69,18 @@ details{margin-top:1rem}summary{cursor:pointer;min-height:44px;padding-block:.5r
   inset: 0;
   pointer-events: none;
 }
-.neck-shape { background: linear-gradient(90deg, #885b35, #b48757); }
-.fretboard-wood { background: linear-gradient(180deg, #55402e, #7b5638 44%, #69482f 70%, #443122); }
-.guitar-string { background: #f0e7d6; }
+.neck-shape { background: linear-gradient(180deg, #e9dfc5, #c1af8d); }
+.fretboard-wood { background: linear-gradient(180deg, #e8dcc0, #fff7e5 28%, #f1e6cd 73%, #cfbd97); }
+.guitar-string { --metal: #5b626d; --glint: #f4f7fc; filter: drop-shadow(0 1px 1px #29262285); }
+.guitar-string.wound { --metal: #7c512a; --glint: #ffe3aa; }
+.guitar-string::before, .guitar-string::after { content: ""; position: absolute; inset: 0; }
+.guitar-string::before { background: var(--metal); clip-path: var(--string-profile); }
+.guitar-string.wound::before { background: repeating-linear-gradient(105deg, #684627 0 1px, #a87846 1px 2px, #875a31 2px 3px); }
+.guitar-string::after { background: var(--glint); clip-path: var(--string-glint); opacity: .88; }
 .guitar-string.dimmed { opacity: .54; }
-.fret-bar { position: absolute; width: 2px; transform: translateX(-50%); background: #ccc4b5; opacity: .83; }
-.fret-bar.nut { width: clamp(4px, .7vw, 8px); background: #ece1c8; opacity: 1; }
-.fret-inlay { position: absolute; width: clamp(5px, 1vw, 11px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #dac7aa; }
+.fret-bar { position: absolute; width: 2px; transform: translateX(-50%); background: linear-gradient(90deg,#827e75,#d9d5cc 45%,#6c6860); opacity: .9; }
+.fret-bar.nut { width: clamp(4px, .7vw, 8px); background: linear-gradient(90deg,#aaa18c,#fffaf0 40%,#c0b39b); opacity: 1; }
+.fret-inlay { position: absolute; width: clamp(5px, 1vw, 11px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #9b8669; }
 .tuning-label { position: absolute; right: calc(100% + .45rem); transform: translateY(-50%); color: var(--ink); font-weight: 650; font-size: .86rem; }
 .tuning-label.dimmed { color: var(--dim); }
 .frets { position: relative; height: 24px; margin-top: .2rem; }

@@ -32,9 +32,11 @@ function art(stringActive) {
     ${STRINGS.map(s=>{
       const thickness=.12+s*.07;
       const left=stringY(s,0), right=stringY(s,endX);
-      const path=polygon([0,left-thickness],[nutX,left-thickness],[endX,right-thickness],
-        [endX,right+thickness],[nutX,left+thickness],[0,left+thickness]);
-      return `<span class="guitar-string${stringActive(s)?'':' dimmed'}" style="clip-path:${path}"></span>`;
+      const band=(top,bottom)=>polygon(
+        [0,left+thickness*top],[nutX,left+thickness*top],[endX,right+thickness*top],
+        [endX,right+thickness*bottom],[nutX,left+thickness*bottom],[0,left+thickness*bottom]
+      );
+      return `<span class="guitar-string${s>=3?' wound':''}${stringActive(s)?'':' dimmed'}" style="--string-profile:${band(-1,1)};--string-glint:${band(-.67,-.04)}"></span>`;
     }).join('')}`;
 }
 export function board({cfg, highlight, found, missed, reveal, heat, interactive=false, preview=false, flat=false, onlyString=null}={}) {

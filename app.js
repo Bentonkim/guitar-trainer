@@ -46,7 +46,7 @@ function home() {
   const report=summarizeRows(recent?.records??[]);
   const today=state.sessions.filter(s=>localDay(s.date)===localDay(Date.now())).reduce((n,s)=>n+s.duration,0);
   return `<section class="hero"><div class="hero-copy"><p class="eyebrow">개인 기타 연습실</p><h1>Guitar Lab<span>.</span></h1><p>기타 지판 위에서 음이름을 바로 알아보는 연습.</p>${button('음이름 훈련 시작 <span aria-hidden="true">→</span>','setup','direct','primary')}</div>
-  <div class="hero-board" aria-hidden="true">${board({highlight:'2:5',found:new Set(['3:9','5:7','6:12'])})}</div></section>
+  <div class="hero-board" aria-hidden="true">${board()}</div></section>
   <section class="metrics" aria-label="연습 요약">${tile('오늘의 연습시간',duration(today))}${tile('최근 정답률',pct(report.accuracy))}${tile('최근 평균 반응시간',ms(report.avg))}${tile('목표 달성률',pct(report.both))}</section>
   <section class="practice"><div class="section-title"><h2>훈련 선택</h2></div><div class="mode-grid">${sections.map(([id,icon,description])=>button(`<span class="mode-icon" aria-hidden="true">${icon}</span><span class="mode-copy"><strong>${modes[id]}</strong><span>${description}</span></span><span class="arrow" aria-hidden="true">↗</span>`,'setup',id,'mode-card')).join('')}</div></section>`;
 }
@@ -148,9 +148,9 @@ function statistics() {
   const heat=p=>{
     const l=loc.get(p.id);
     if (!l||l.count<2) return 'heat-gray';
-    if (filters.heat==='count') return l.count>=8?'heat-green':l.count>=4?'heat-yellow':'heat-red';
-    if (filters.heat==='speed') return l.speed===null?'heat-gray':l.speed<=state.goalMs?'heat-green':l.speed<=state.goalMs*1.65?'heat-yellow':'heat-red';
-    return l.accuracy>=state.goalAccuracy?'heat-green':l.accuracy>=Math.max(0,state.goalAccuracy-25)?'heat-yellow':'heat-red';
+    if (filters.heat==='count') return l.count>=8?'heat-blue':l.count>=4?'heat-yellow':'heat-red';
+    if (filters.heat==='speed') return l.speed===null?'heat-gray':l.speed<=state.goalMs?'heat-blue':l.speed<=state.goalMs*1.65?'heat-yellow':'heat-red';
+    return l.accuracy>=state.goalAccuracy?'heat-blue':l.accuracy>=Math.max(0,state.goalAccuracy-25)?'heat-yellow':'heat-red';
   };
   const groups=new Map();
   const groupOrder=filters.group;
@@ -171,7 +171,7 @@ function statistics() {
   <section class="panel"><h2>반응시간 분포</h2>${bands(summarizeRows(records))}</section>
   <section class="panel"><h2>지판 히트맵</h2><div class="fields">${choices('표시 기준','heat',{accuracy:'정답률',speed:'반응속도',count:'연습 횟수'},filters.heat,'filter')}</div>
   ${board({heat,interactive:true,highlight:filters.location})}
-  <p class="hint">${filters.heat==='count'?'회색 0–1회 · 빨강 2–3회 · 노랑 4–7회 · 초록 8회 이상':'회색 기록 부족 · 빨강 개선 필요 · 노랑 향상 중 · 초록 목표 도달'}</p>
+  <p class="hint">${filters.heat==='count'?'회색 0–1회 · 빨강 2–3회 · 노랑 4–7회 · 파랑 8회 이상':'회색 기록 부족 · 빨강 개선 필요 · 노랑 향상 중 · 파랑 목표 도달'}</p>
   <p aria-live="polite">${string?string+'번 줄 '+fret+'프렛 · '+(selected?selected.count+'회 · 정답률 '+pct(selected.accuracy)+' · 평균 정답 반응 '+ms(selected.speed):'연습 기록 없음'):'지판을 터치하면 위치별 기록이 표시됩니다.'}</p></section>
   <section class="panel"><h2>장기 성과</h2><div class="fields">${choices('집계 간격','period',{day:'일별',week:'주별',month:'월별'},filters.period,'filter')}${choices('지표','metric',metrics,filters.metric,'filter')}</div>${chart(sessions)}</section>
   <section class="panel"><h2>세부 통계</h2>${choices('집계 단위','group',{string:'줄별',fret:'프렛별',note:'음이름별',location:'줄·프렛별',mode:'훈련 모드별',strategy:'출제 방식별',date:'날짜별'},filters.group,'filter')}
