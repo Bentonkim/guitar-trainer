@@ -139,3 +139,5 @@ button.position:hover, button.position:focus-visible { background: #ffffff28; z-
 .training-actions button, .training-next { border-radius: 999px; }
 .training-next { width: 100%; margin-bottom: .45rem; background: var(--ink); color: var(--surface); }
 
+
+.range-error:empty { margin: 0; }

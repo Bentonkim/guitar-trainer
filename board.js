@@ -36,7 +36,7 @@ function art(stringActive) {
         [0,left+thickness*top],[nutX,left+thickness*top],[endX,right+thickness*top],
         [endX,right+thickness*bottom],[nutX,left+thickness*bottom],[0,left+thickness*bottom]
       );
-      return `<span class="guitar-string${s>=3?' wound':''}${stringActive(s)?'':' dimmed'}" style="--string-profile:${band(-1,1)};--string-glint:${band(-.67,-.04)}"></span>`;
+      return `<span data-string="${s}" class="guitar-string${s>=3?' wound':''}${stringActive(s)?'':' dimmed'}" style="--string-profile:${band(-1,1)};--string-glint:${band(-.67,-.04)}"></span>`;
     }).join('')}`;
 }
 export function board({cfg, highlight, found, missed, reveal, heat, interactive=false, preview=false, flat=false, onlyString=null}={}) {
@@ -44,7 +44,7 @@ export function board({cfg, highlight, found, missed, reveal, heat, interactive=
   return `<div class="board-scroll" tabindex="0" aria-label="기타 지판"><div class="neck">
     <div class="fingerboard" aria-label="6현 기타 지판, 개방현부터 ${MAX_FRET}프렛까지">
     <div class="neck-art" aria-hidden="true">${art(stringActive)}</div>
-    ${STRINGS.map(s=>`<span class="tuning-label${stringActive(s)?'':' dimmed'}" style="top:${yPercent(stringY(s,0))}%">${name(BOARD[(s-1)*FRETS.length].n,flat)}</span>`).join('')}
+    ${STRINGS.map(s=>`<span data-string="${s}" class="tuning-label${stringActive(s)?'':' dimmed'}" style="top:${yPercent(stringY(s,0))}%">${name(BOARD[(s-1)*FRETS.length].n,flat)}</span>`).join('')}
     ${BOARD.map(p=>{
       const inRange=stringActive(p.s) && (!cfg || (p.f>=cfg.from && p.f<=cfg.to));
       const selected=highlight===p.id;
@@ -59,7 +59,7 @@ export function board({cfg, highlight, found, missed, reveal, heat, interactive=
       const label=`${p.s}번 줄 ${p.f===0?'개방현':p.f+'프렛'}${correct?' 정답':wrong?' 오답':''}`;
       const pin='<span class="pin"></span>';
       return interactive&&inRange ? `<button type="button" class="${classes}" style="${style}" data-pos="${p.id}" aria-label="${label}">${pin}</button>`
-        : `<span class="${classes}" style="${style}" ${selected?`role="img" aria-label="${label}"`:''}>${pin}</span>`;
+        : `<span data-preview-position="${p.id}" class="${classes}" style="${style}" ${selected?`role="img" aria-label="${label}"`:''}>${pin}</span>`;
     }).join('')}</div>
     <div class="frets">${FRETS.map(f=>`<span style="left:${xPercent(positionX(f))}%">${f}</span>`).join('')}</div>
     </div></div>`;

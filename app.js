@@ -1,7 +1,7 @@
 import {STRINGS,FRETS,MAX_FRET,NOTES,NATURAL,ACCIDENTALS,BOARD,name,positions,modes,reverseNames,strategies,unavailable,createPicker} from './music.js';
 import {Training} from './training.js';
 import {board} from './board.js';
-import {initial,normalize,load,save,csv} from './data.js';
+import {initial,normalize,load,save,saveConfigs,csv} from './data.js';
 import {summarize,locationStats,comparable,localDay,period} from './stats.js';
 
 const app=document.querySelector('#app');
@@ -50,17 +50,46 @@ function home() {
   <section class="metrics" aria-label="연습 요약">${tile('오늘의 연습시간',duration(today))}${tile('최근 정답률',pct(report.accuracy))}${tile('최근 평균 반응시간',ms(report.avg))}${tile('목표 달성률',pct(report.both))}</section>
   <section class="practice"><div class="section-title"><h2>훈련 선택</h2></div><div class="mode-grid">${sections.map(([id,icon,description])=>button(`<span class="mode-icon" aria-hidden="true">${icon}</span><span class="mode-copy"><strong>${modes[id]}</strong><span>${description}</span></span><span class="arrow" aria-hidden="true">↗</span>`,'setup',id,'mode-card')).join('')}</div></section>`;
 }
+function rangeReason(c, eligible) {
+  return !c.strings.length?'줄을 하나 이상 선택하세요.':!c.notes.length?'음이름을 하나 이상 선택하세요.':!eligible.length?'이 범위에 선택한 음이 없습니다.':'';
+}
+function rangeLabel(c) {
+  return (c.strings.join('·')||'—')+'번 줄 · '+c.from+'–'+c.to+'프렛 · '+(c.notes.map(n=>name(n,c.flat)).join(' ')||'선택한 음 없음');
+}
+function saveTrainingSettings() {
+  try { saveConfigs(state.configs); }
+  catch { flash('기기 저장 공간에 설정을 저장하지 못했습니다.'); }
+}
+function updateRange(c) {
+  const eligible=positions(c);
+  const reason=rangeReason(c,eligible);
+  const ids=new Set(eligible.map(p=>p.id));
+  for (const el of app.querySelectorAll('[data-action="string"],[data-action="note"]')) {
+    const value=Number(el.dataset.value);
+    const isNote=el.dataset.action==='note';
+    el.setAttribute('aria-pressed',String((isNote?c.notes:c.strings).includes(value)));
+    if(isNote && el.textContent!==name(value,c.flat)) el.textContent=name(value,c.flat);
+  }
+  app.querySelectorAll('[data-action="frets"]').forEach(el=>el.classList.toggle('current',el.dataset.value===c.from+':'+c.to));
+  for (const key of ['from','to']) app.querySelector('[data-key="'+key+'"]').value=c[key];
+  app.querySelectorAll('[data-preview-position]').forEach(el=>el.classList.toggle('available',ids.has(el.dataset.previewPosition)));
+  app.querySelectorAll('.preview [data-string]').forEach(el=>el.classList.toggle('dimmed',!c.strings.includes(Number(el.dataset.string))));
+  app.querySelector('.range-summary span').textContent=rangeLabel(c);
+  app.querySelector('.range-summary strong').textContent=eligible.length+'개 위치';
+  app.querySelector('.range-error').textContent=reason;
+  app.querySelector('[data-action="start"]').disabled=Boolean(reason);
+}
 function setup() {
   const c=config(), eligible=positions(c);
-  const reason=!c.strings.length?'줄을 하나 이상 선택하세요.':!c.notes.length?'음이름을 하나 이상 선택하세요.':!eligible.length?'이 범위에 선택한 음이 없습니다.':'';
+  const reason=rangeReason(c,eligible);
   return `<div class="page-title"><p class="eyebrow">훈련 설정</p><h1>${modes[mode]}</h1></div>
   <section class="panel"><h2>지판 범위</h2><div class="scope-grid"><div><h3>줄 선택</h3><div class="chips">${chips(STRINGS,c.strings,'string',s=>s+'번 줄')}</div><div class="chips secondary">${[['전체','123456'],['전체 해제',''],['고음현','123'],['저음현','456'],['홀수현','135'],['짝수현','246']].map(([l,v])=>button(l,'strings',v)).join('')}</div></div>
   <div><h3>프렛 범위</h3><div class="fields">${choices('시작 프렛','from',Object.fromEntries(FRETS.map(f=>[f,f])),c.from)}${choices('종료 프렛','to',Object.fromEntries(FRETS.map(f=>[f,f])),c.to)}</div>
   <div class="chips secondary">${[[0,5],[5,9],[9,12],[0,12],[12,MAX_FRET],[0,MAX_FRET]].map(([a,b])=>button(a===0&&b===MAX_FRET?'전체 지판':a+'–'+b,'frets',a+':'+b,c.from===a&&c.to===b?'current':'')).join('')}${button('사용자 지정','custom','from')}</div></div>
   <div class="full"><h3>음이름 범위</h3><div class="chips">${chips(NOTES,c.notes,'note',n=>name(n,c.flat))}</div><div class="chips secondary">${button('모든 음','notes','all')}${button('자연음','notes','natural')}${button('반음계','notes','accidental')}${toggle('플랫 표기','flat',c.flat)}</div></div></div>
   <div class="preview">${board({cfg:c,preview:true,flat:c.flat})}</div>
-  <div class="range-summary"><span>${c.strings.join('·')||'—'}번 줄 · ${c.from}–${c.to}프렛 · ${c.notes.map(n=>name(n,c.flat)).join(' ')||'선택한 음 없음'}</span><strong>${eligible.length}개 위치</strong></div>
-  ${reason?`<p class="error" role="status">${reason}</p>`:''}</section>
+  <div class="range-summary"><span>${rangeLabel(c)}</span><strong>${eligible.length}개 위치</strong></div>
+  <p class="error range-error" role="status">${reason}</p></section>
   <section class="panel"><h2>출제와 진행</h2><div class="fields">
     ${mode==='reverse'?choices('찾기 방식','reverse',reverseNames,c.reverse):choices('문제 표시','display',{board:'지판 위치',text:'줄·프렛 번호',both:'지판과 줄·프렛 번호'},c.display)}
     ${mode==='adaptive'?'<p>누적 기록으로 출제 위치를 고릅니다.</p>':`<label class="field">출제 방식<select data-scope="cfg" data-key="strategy">${Object.entries(strategies).map(([k,v])=>`<option value="${k}" ${c.strategy===k?'selected':''} ${unavailable(mode,c,k)?'disabled':''}>${v}</option>`).join('')}</select></label>`}
@@ -302,7 +331,14 @@ app.addEventListener('click',event=>{
     case 'notes': c.notes=[...({all:NOTES,natural:NATURAL,accidental:ACCIDENTALS})[value]]; break;
     case 'frets': [c.from,c.to]=value.split(':').map(Number); break;
     case 'custom': return app.querySelector('[data-key="'+value+'"]').focus();
-    case 'preset': { const [k,v]=value.split(':'); c[k]=Number(v); break; }
+    case 'preset': {
+      const [k,v]=value.split(':');
+      c[k]=Number(v);
+      app.querySelector('[data-key="'+k+'"]').value=v;
+      for (const choice of el.parentElement.children) choice.classList.toggle('current',choice===el);
+      saveTrainingSettings();
+      return;
+    }
     case 'resetDates': filters.from=''; filters.to=''; return render();
     case 'backup': return download('Guitar-Lab-'+localDay(Date.now())+'.json',JSON.stringify(state,null,2),'application/json');
     case 'csv': return download('Guitar-Lab-'+localDay(Date.now())+'.csv',csv(state.sessions),'text/csv;charset=utf-8');
@@ -312,7 +348,8 @@ app.addEventListener('click',event=>{
     case 'view': result=state.sessions.find(s=>s.id===value); return go('result');
     default: return;
   }
-  commit(); render();
+  updateRange(c);
+  saveTrainingSettings();
 });
 app.addEventListener('change',async event=>{
   const el=event.target;
@@ -339,7 +376,8 @@ app.addEventListener('change',async event=>{
     if(key==='from'&&c.from>c.to)c.to=c.from;
     if(key==='to'&&c.to<c.from)c.from=c.to;
     if(unavailable(mode,c,c.strategy))c.strategy='random';
-    commit();
+    saveTrainingSettings();
+    if(['from','to','flat'].includes(key)) return updateRange(c);
   }
   if(el.type!=='number') render();
   else if(scope==='cfg') app.querySelectorAll('[data-action=preset]').forEach(button=>{

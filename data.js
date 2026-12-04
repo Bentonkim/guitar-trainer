@@ -1,6 +1,7 @@
 import {MAX_FRET, BOARD, newConfig, modes, strategies} from './music.js';
 
 const KEY = 'guitar-lab';
+const CONFIG_KEY = 'guitar-lab-training-config';
 export const initial = () => ({
   version:1, theme:'auto', goalMs:800, goalAccuracy:90,
   configs:Object.fromEntries(Object.keys(modes).map(mode => [mode,newConfig()])), sessions:[]
@@ -47,9 +48,20 @@ export function normalize(raw) {
 }
 export function load(storage = localStorage) {
   const saved = storage.getItem(KEY);
-  return saved ? normalize(JSON.parse(saved)) : initial();
+  const state = saved ? JSON.parse(saved) : initial();
+  const configs = storage.getItem(CONFIG_KEY);
+  if (configs && state) {
+    try { state.configs = JSON.parse(configs); } catch {}
+  }
+  return normalize(state);
 }
-export function save(state, storage = localStorage) { storage.setItem(KEY, JSON.stringify(state)); }
+export function saveConfigs(configs, storage = localStorage) {
+  storage.setItem(CONFIG_KEY, JSON.stringify(configs));
+}
+export function save(state, storage = localStorage) {
+  storage.setItem(KEY, JSON.stringify(state));
+  storage.removeItem(CONFIG_KEY);
+}
 export function csv(sessions) {
   const rows = [['날짜','모드','출제 방식','문제','음','결과','첫 시도 정답','오답 횟수','최초 반응시간(ms)','해결시간(ms)','위치','시도(JSON)']];
   for (const s of sessions) s.records.forEach((r,i) => rows.push([
