@@ -5,8 +5,8 @@ const scaleLength = 650;
 const nutX = 34;
 const fretX = f => nutX + scaleLength * (1 - 2 ** (-f / 12));
 const endX = fretX(MAX_FRET) + 8;
-const nutWidth = 44;
-const endWidth = 55;
+const nutWidth = 48;
+const endWidth = 51;
 const widthAt = x => nutWidth + (endWidth - nutWidth) * Math.max(0, x - nutX) / (endX - nutX);
 const stringY = (s,x) => (s - 3.5) / 5 * (widthAt(x) - 8);
 const xPercent = x => 100 * x / endX;
@@ -30,7 +30,7 @@ function art(stringActive) {
       `<span class="fret-inlay" style="left:${xPercent(positionX(f))}%;top:${yPercent(widthAt(positionX(f))*offset)}%"></span>`
     )).join('')}
     ${STRINGS.map(s=>{
-      const thickness=.24+s*.14;
+      const thickness=.12+s*.07;
       const left=stringY(s,0), right=stringY(s,endX);
       const path=polygon([0,left-thickness],[nutX,left-thickness],[endX,right-thickness],
         [endX,right+thickness],[nutX,left+thickness],[0,left+thickness]);

@@ -60,8 +60,8 @@ details{margin-top:1rem}summary{cursor:pointer;min-height:44px;padding-block:.5r
 .fingerboard {
   position: relative;
   width: 100%;
-  aspect-ratio: 5.9;
-  min-height: 118px;
+  aspect-ratio: 2.95;
+  min-height: 236px;
   isolation: isolate;
 }
 .neck-art, .neck-shape, .fretboard-wood, .guitar-string {
