@@ -3,7 +3,7 @@ import {MAX_FRET, BOARD, newConfig, modes, strategies} from './music.js';
 const KEY = 'guitar-lab';
 const CONFIG_KEY = 'guitar-lab-training-config';
 export const initial = () => ({
-  version:1, theme:'auto', goalMs:800, goalAccuracy:90,
+  version:1, theme:'auto', goalMs:800, goalAccuracy:90, guitarVolume:0.55,
   configs:Object.fromEntries(Object.keys(modes).map(mode => [mode,newConfig()])), sessions:[]
 });
 const number = (value, min, max, fallback) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max ? value : fallback;
@@ -12,6 +12,7 @@ const validMs = value => value === null || (Number.isFinite(value) && value >= 0
 export function normalize(raw) {
   if (!raw || ![0,1].includes(raw.version) || !Array.isArray(raw.sessions)) throw Error('지원되는 Guitar Lab 백업 파일을 선택하세요.');
   const result = initial();
+  result.guitarVolume = number(raw.guitarVolume,0,1,result.guitarVolume);
   result.theme = ['auto','light','dark'].includes(raw.theme) ? raw.theme : 'auto';
   result.goalMs = number(raw.goalMs,1,60000,result.goalMs);
   result.goalAccuracy = number(raw.goalAccuracy,0,100,result.goalAccuracy);

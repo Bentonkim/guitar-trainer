@@ -5,6 +5,7 @@ export const NOTES = Array.from({length: 12}, (_, i) => i);
 export const NATURAL = [0, 2, 4, 5, 7, 9, 11];
 export const ACCIDENTALS = NOTES.filter(n => !NATURAL.includes(n));
 const OPEN = [64, 59, 55, 50, 45, 40];
+export const pitchFrequency = ({s,f}) => 440 * 2 ** ((OPEN[s - 1] + f - 69) / 12);
 const SHARP = 'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ');
 const FLAT = 'C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' ');
 export const name = (n, flat) => (flat ? FLAT : SHARP)[n];

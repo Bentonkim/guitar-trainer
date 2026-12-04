@@ -1,12 +1,13 @@
 import {STRINGS,FRETS,MAX_FRET,NOTES,NATURAL,ACCIDENTALS,BOARD,name,positions,modes,reverseNames,strategies,unavailable,createPicker} from './music.js';
 import {Training} from './training.js';
+import {GuitarSound} from './guitar.js';
 import {board} from './board.js';
 import {initial,normalize,load,save,saveConfigs,csv} from './data.js';
 import {summarize,locationStats,comparable,localDay,period} from './stats.js';
 
 const app=document.querySelector('#app');
 const notice=document.querySelector('#notice');
-let state, storageError, page='home', mode='direct', run, sessionId, result, renderToken=0, timer, audio;
+let state, storageError, page='home', mode='direct', run, sessionId, result, renderToken=0, timer, audio, guitar;
 const filters={mode:'all',from:'',to:'',group:'string',heat:'accuracy',period:'day',metric:'accuracy',location:''};
 try { state=load(); }
 catch { state=initial(); storageError='기존 데이터를 읽지 못했습니다. 설정의 백업 복원 메뉴에서 복구할 수 있습니다.'; }
@@ -29,6 +30,8 @@ const button=(label,action,value='',cls='')=>`<button type="button" class="${cls
 const choices=(label,key,options,value,scope='cfg')=>`<label class="field">${label}<select data-scope="${scope}" data-key="${key}">${Object.entries(options).map(([k,v])=>`<option value="${k}" ${String(value)===k?'selected':''}>${v}</option>`).join('')}</select></label>`;
 const numeric=(label,key,value,min,max,step=1,scope='cfg')=>`<label class="field">${label}<input type="number" data-scope="${scope}" data-key="${key}" value="${value}" min="${min}" max="${max}" step="${step}" required></label>`;
 const toggle=(label,key,value)=>`<label class="toggle"><input type="checkbox" data-scope="cfg" data-key="${key}" ${value?'checked':''}>${label}</label>`;
+const guitarControl=()=>`<div class="guitar-control"><label class="field" for="guitar-volume">기타음 음량 <output id="guitar-volume-value" for="guitar-volume">${Math.round(state.guitarVolume*100)}%</output>
+  <input id="guitar-volume" type="range" min="0" max="100" step="1" value="${Math.round(state.guitarVolume*100)}"></label>${button('소리 듣기','sample-guitar')}</div>`;
 const chips=(items,current,action,label)=>items.map(v=>`<button class="chip" type="button" data-action="${action}" data-value="${v}" aria-pressed="${current.includes(v)}">${label(v)}</button>`).join('');
 const tile=(label,value)=>`<div class="metric"><span>${label}</span><strong>${value}</strong></div>`;
 const preset=(label,key,values,unit,max,step)=>`<div><span class="label">${label}</span><div class="chips">${values.map(v=>button(v?v+unit:key==='count'?'무제한':'제한 없음','preset',key+':'+v,config()[key]===v?'current':'')).join('')}</div>${numeric('직접 입력',key,config()[key],0,max,step)}</div>`;
@@ -100,6 +103,7 @@ function setup() {
     <div class="scope-grid timers">${preset('문제 수','count',[10,30,50,100,0],'문제',10000,1)}${preset('연습 시간','minutes',[1,3,5,10,15,0],'분',600,0.1)}${preset('문제별 시간','limit',[0,0.5,1,2,3,5],'초',120,0.1)}</div>
     <details><summary>효과음, 전환 및 진행 표시</summary><div class="fields">${numeric('오답 표시 시간 (초)','correction',c.correction,0,30,0.1)}${numeric('문제 사이 대기 (초)','gap',c.gap,0,30,0.05)}</div>
     <div class="checks">${[['정답 효과음','goodSound'],['오답 효과음','badSound'],['정답 후 자동 진행','auto'],['정답률','showAccuracy'],['평균 반응시간','showReaction'],['연속 정답','showStreak'],['남은 문제 수','showLeft'],['남은 시간','showTime'],...(mode==='reverse'&&c.reverse==='all'?[['전체 정답 위치 수','showCount']]:[])].map(([l,k])=>toggle(l,k,c[k])).join('')}</div></details></section>
+  ${mode==='adaptive'?'':`<section class="panel"><h2>기타 소리</h2>${guitarControl()}</section>`}
   <div class="setup-footer">${button('홈으로','go','home')}<button type="button" class="primary" data-action="start" ${reason?'disabled':''}>훈련 시작 →</button></div>`;
 }
 function training() {
@@ -210,6 +214,7 @@ function statistics() {
 function settings() {
   return `<div class="page-title"><p class="eyebrow">환경설정</p><h1>설정</h1></div>
   <section class="panel"><h2>화면</h2>${choices('화면 모드','theme',{auto:'시스템 설정',light:'라이트 모드',dark:'다크 모드'},state.theme,'global')}</section>
+  <section class="panel"><h2>기타 소리</h2>${guitarControl()}</section>
   <section class="panel"><h2>개인 목표</h2><div class="fields">${numeric('목표 최초 반응시간 (초)','goalMs',state.goalMs/1000,0.001,60,0.001,'global')}${numeric('목표 정답률 (%)','goalAccuracy',state.goalAccuracy,0,100,0.1,'global')}</div>
   <p class="hint">첫 답변까지의 시간에는 화면에서 답을 선택하는 동작이 포함됩니다. 두 목표 동시 달성률은 정답률 목표에 도달한 경우의 목표 시간 내 정답 비율입니다.</p></section>
   <section class="panel"><h2>기록과 백업</h2><p>설정과 연습 기록은 이 브라우저에 저장됩니다. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 JSON 백업을 내려받으세요.</p>
@@ -232,11 +237,18 @@ function render() {
     const cell=app.querySelectorAll('.frets span')[Math.round(target)];
     const el=boardElements[0];
     if(el&&cell) el.scrollLeft+=cell.getBoundingClientRect().left-el.getBoundingClientRect().left-el.clientWidth/2;
+    const position=mode==='direct'&&state.guitarVolume ? run.question.targets[0] : null;
+    if(position) guitar?.prepare(position);
     requestAnimationFrame(()=>{
       if(token!==renderToken||page!=='training'||run.paused||document.hidden)return;
       const displayed=run.elapsed();
       requestAnimationFrame(()=>{
-        if(token===renderToken&&page==='training'&&!run.paused&&!document.hidden)run.show(displayed);
+        if(token!==renderToken||page!=='training'||run.paused||document.hidden)return;
+        run.show(displayed);
+        if(position) {
+          guitar?.stop();
+          guitar?.play(position);
+        }
       });
     });
   }
@@ -261,6 +273,7 @@ function checkpoint() {
   return session;
 }
 function finish() {
+  guitar?.stop();
   result=checkpoint();
   run=null;
   go('result');
@@ -282,10 +295,20 @@ function sound(correct) {
   oscillator.start(t);
   oscillator.stop(t+0.14);
 }
+function unlockAudio() {
+  try {
+    audio??=new (window.AudioContext||window.webkitAudioContext)();
+    guitar??=new GuitarSound(audio);
+    guitar.setVolume(state.guitarVolume);
+    return audio.resume().catch(()=>{});
+  } catch { return Promise.resolve(); }
+}
 function answer(input) {
   if(!run||run.paused)return;
   const phase=run.phase;
-  if(run.answer(input)) {
+  const accepted=run.answer(input);
+  if(mode==='reverse'&&(accepted||run.phase==='answer'))guitar?.play(input);
+  if(accepted) {
     sound(run.attempts.at(-1).correct);
     updateRun();
   } else if(phase!==run.phase) updateRun();
@@ -312,9 +335,8 @@ app.addEventListener('click',event=>{
     case 'start': {
       if (!positions(c).length || ![...app.querySelectorAll('input[type=number]')].every(el=>el.reportValidity())) return;
       const snapshot=structuredClone(c);
-      if(c.goodSound||c.badSound) {
-        try { audio??=new (window.AudioContext||window.webkitAudioContext)(); audio.resume().catch(()=>{}); } catch {}
-      }
+      guitar?.stop();
+      if((mode!=='adaptive'&&state.guitarVolume)||c.goodSound||c.badSound) unlockAudio();
       const weights=new Map([...locationStats(state.sessions,state.goalMs)].map(([id,data])=>[id,data.weight]));
       sessionId=crypto.randomUUID();
       run=new Training(mode,snapshot,createPicker(mode,snapshot,weights));
@@ -323,8 +345,9 @@ app.addEventListener('click',event=>{
     }
     case 'answer': return answer(Number(value));
     case 'next': if(run&&!run.paused) {run.manual=false;run.tick();updateRun();} return;
-    case 'pause': if(run.paused) run.resume(); else run.pause(); return render();
-    case 'stop': run.pause(); if(confirm('훈련을 종료하고 지금까지 완료한 문제를 저장할까요?')) {run.stop(); finish();} else render(); return;
+    case 'pause': if(run.paused) run.resume(); else {run.pause(); guitar?.stop();} return render();
+    case 'stop': run.pause(); guitar?.stop(); if(confirm('훈련을 종료하고 지금까지 완료한 문제를 저장할까요?')) {run.stop(); finish();} else render(); return;
+    case 'sample-guitar': if(state.guitarVolume) unlockAudio().then(()=>guitar?.play(BOARD.find(p=>p.id==='2:0'))); return;
     case 'string': c.strings=flip(c.strings,Number(value)); break;
     case 'strings': c.strings=[...value].map(Number); break;
     case 'note': c.notes=flip(c.notes,Number(value)); break;
@@ -351,8 +374,15 @@ app.addEventListener('click',event=>{
   updateRange(c);
   saveTrainingSettings();
 });
+app.addEventListener('input',event=>{
+  if(event.target.id!=='guitar-volume')return;
+  state.guitarVolume=event.target.valueAsNumber/100;
+  guitar?.setVolume(state.guitarVolume);
+  app.querySelector('#guitar-volume-value').textContent=event.target.value+'%';
+});
 app.addEventListener('change',async event=>{
   const el=event.target;
+  if(el.id==='guitar-volume') { commit(); return; }
   if(el.id==='restore') {
     if(!el.files[0])return;
     try {
@@ -387,12 +417,15 @@ app.addEventListener('change',async event=>{
 });
 window.addEventListener('keydown',event=>{
   if(page!=='training'||event.repeat||event.ctrlKey||event.metaKey||event.altKey)return;
-  if(event.key==='Escape') { if(run.paused)run.resume();else run.pause();render();return; }
+  if(event.key==='Escape') { if(run.paused)run.resume();else { run.pause(); guitar?.stop(); } render();return; }
   const index='1234567890-='.indexOf(event.key);
   if(mode!=='reverse'&&event.key.length===1&&index>=0&&index<run.cfg.notes.length) {event.preventDefault(); answer(run.cfg.notes[index]);}
 });
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&run&&!run.paused) {run.pause();checkpoint();render();}
+  if(document.hidden) {
+    guitar?.stop();
+    if(run&&!run.paused) {run.pause();checkpoint();render();}
+  }
 });
 window.addEventListener('pagehide',()=>{if(run)checkpoint();});
 setInterval(()=>{
